@@ -40,7 +40,8 @@
 
 .schint_fit <- function(data, y, id, context, covariates, geno, grm,
                         cat_mode, gxc, ind_effect, context_main, scale_x,
-                        jackknife, n_blocks, seed, call, norm_h2 = TRUE) {
+                        jackknife, n_blocks, seed, call, norm_h2 = TRUE,
+                        nonlinear = "none", n_features = 8L, degree = 3L, bandwidth = NULL) {
   data <- as.data.frame(data)
   need <- unique(c(y, id, context, covariates))
   miss <- setdiff(need, names(data))
@@ -91,6 +92,15 @@
     if (context_main) add(tm$name, "context", "one", tm$U, tm$fid)
     if (gxc) for (g in gnames) add(paste0(g, ":", tm$name), "GxC", g, tm$U, tm$fid, g, tm$var)
   }
+  nl_bandwidth <- NULL
+  if (nonlinear != "none") {
+    nl <- .nonlinear_terms(data, context, nonlinear, n_features, degree, bandwidth, seed)
+    nl_bandwidth <- nl$bandwidth
+    for (tm in nl$terms) {
+      if (context_main) add(tm$name, "context", "one", tm$U, cvar = tm$var)
+      if (gxc) for (g in gnames) add(paste0(g, ":", tm$name), "GxCnl", g, tm$U, grm = g, cvar = tm$var)
+    }
+  }
   cov <- .design_terms(data, covariates, "pooled", scale_x, fid_start = ctx$fid)
   for (tm in cov$terms) add(tm$name, "covariate", "one", tm$U, tm$fid)
 
@@ -123,12 +133,17 @@
   ## summary terms: linear maps of the per-component variance explained
   terms <- list(G = which(group == "G"))
   if (length(gnames) > 1L) for (g in gnames) terms[[g]] <- which(group == "G" & grm_of == g)
-  if (any(group == "GxC")) {
-    terms$GxC <- which(group == "GxC")
-    if (length(gnames) > 1L) for (g in gnames) terms[[paste0(g, ":C")]] <- which(group == "GxC" & grm_of == g)
-    terms$G_total <- which(group %in% c("G", "GxC"))
+  gxc_groups <- c("GxC", "GxCnl")
+  if (any(group %in% gxc_groups)) {
+    if (any(group == "GxCnl")) {                     # split into linear and non-linear parts
+      terms$GxC_linear <- which(group == "GxC")
+      terms$GxC_nonlinear <- which(group == "GxCnl")
+    }
+    terms$GxC <- which(group %in% gxc_groups)
+    if (length(gnames) > 1L) for (g in gnames) terms[[paste0(g, ":C")]] <- which(group %in% gxc_groups & grm_of == g)
+    terms$G_total <- which(group %in% c("G", gxc_groups))
     cv <- vapply(comps, function(cp) cp$cvar, "")
-    if (length(context) > 1L) for (v in context) terms[[paste0("GxC:", v)]] <- which(group == "GxC" & cv == v)
+    if (length(context) > 1L && nonlinear == "none") for (v in context) terms[[paste0("GxC:", v)]] <- which(group == "GxC" & cv == v)
   }
   if (any(group == "I")) terms$I <- which(group == "I")
   if (any(group == "context")) terms$context <- which(group == "context")
@@ -179,11 +194,23 @@
     jk <- list(estimates = Bm, n_blocks = nb, block = bid)
   }
 
+  nl_info <- NULL
+  if (nonlinear != "none") {
+    i_nl <- match("GxC_nonlinear", summ$term)
+    i_tot <- match("GxC", summ$term)
+    share <- c(estimate = NA_real_, se = NA_real_)       # undefined without G x C variance
+    if (summ$variance[i_tot] > 0) {
+      share[["estimate"]] <- summ$variance[i_nl] / summ$variance[i_tot]
+      if (jackknife) share[["se"]] <- jse(matrix(Sg[, i_nl] / Sg[, i_tot], ncol = 1L))
+    }
+    nl_info <- list(type = nonlinear, bandwidth = nl_bandwidth, share = share)
+  }
+
   structure(list(
     coefficients = coefs, summary = summ,
     n_obs = N, n_donors = n, n_grm = length(gnames), grm_names = gnames,
     context = context, covariates = covariates, cat_mode = cat_mode,
     XtX = `dimnames<-`(st$XtX, list(nms, nms)), Xty = stats::setNames(st$Xty, nms),
-    jackknife = jk, call = call
+    jackknife = jk, nonlinear = nl_info, call = call
   ), class = "schint")
 }

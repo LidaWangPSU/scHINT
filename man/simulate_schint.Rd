@@ -20,6 +20,8 @@ simulate_schint(
 
 \item{genes}{Named list; each element is a list with `g` (main genetic
 variance), `gxc` (genotype x state / cell-type-specific genetic variance),
+optional `shape` (`"linear"` default, `"quadratic"` or `"sine"`: how the cell-level
+G x state effect depends on the state),
 `i` (donor variance), `cov` (covariate variance); the remainder is noise.}
 
 \item{n_causal}{Number of causal SNPs per gene.}

@@ -38,6 +38,8 @@ navbar:
       menu:
         - text: G×Cell-State
           href: articles/tutorial-cell-state.html
+        - text: Non-linear G×Cell-State
+          href: articles/tutorial-nonlinear.html
         - text: G×Cell-Type (pseudobulk)
           href: articles/tutorial-cell-type.html
         - text: Perturbation

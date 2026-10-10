@@ -7,6 +7,8 @@
 #' @param geno Donors x SNPs dosage matrix (row names = donor IDs).
 #' @param genes Named list; each element is a list with `g` (main genetic
 #'   variance), `gxc` (genotype x state / cell-type-specific genetic variance),
+#'   optional `shape` (`"linear"` default, `"quadratic"` or `"sine"`: how the cell-level
+#'   G x state effect depends on the state),
 #'   `i` (donor variance), `cov` (covariate variance); the remainder is noise.
 #' @param n_causal Number of causal SNPs per gene.
 #' @param cells Range of cells per donor.
@@ -76,7 +78,13 @@ simulate_schint <- function(geno,
     if (noise <= 0) stop("Variances of gene ", gn, " must sum to < 1.")
     ## cell level: G×Cell-State
     g1 <- gscore(); g2 <- gscore(); di <- stats::rnorm(n)
-    cell[[gn]] <- sqrt(p$g) * g1[ci] + sqrt(p$gxc) * g2[ci] * cell$state +
+    shape <- if (is.null(p$shape)) "linear" else p$shape
+    fs <- switch(shape,
+      linear = cell$state,
+      quadratic = z(cell$state^2),                    # even: purely non-linear
+      sine = z(sin(1.5 * cell$state)),                # odd: partly linear
+      stop("`shape` must be \"linear\", \"quadratic\" or \"sine\".", call. = FALSE))
+    cell[[gn]] <- sqrt(p$g) * g1[ci] + sqrt(p$gxc) * g2[ci] * fs +
       sqrt(p$i) * z(di)[ci] + sqrt(p$cov) * z(cell_cov) + sqrt(noise) * stats::rnorm(N)
     ## sample level: shared G + cell-type-specific G
     g0 <- gscore()

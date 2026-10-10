@@ -15,6 +15,10 @@ schint_cell(
   cat_mode = c("pooled", "per_level"),
   ind_effect = TRUE,
   context_main = TRUE,
+  nonlinear = c("none", "rbf", "poly"),
+  n_features = 8L,
+  degree = 3L,
+  bandwidth = NULL,
   jackknife = FALSE,
   n_blocks = NULL,
   scale_x = TRUE,
@@ -49,6 +53,20 @@ shared component (pairs from the same level) and `"per_level"` fits one per leve
 \item{ind_effect}{Include the shared-donor component `I` (default `TRUE`).}
 
 \item{context_main}{Include main-effect components for each context variable (default `TRUE`).}
+
+\item{nonlinear}{Non-linear cell-state kernel added to the linear G×Cell-State term:
+`"none"` (default, linear only), `"rbf"` (Gaussian kernel on the joint continuous
+context, low-rank Nyström approximation) or `"poly"` (additive orthogonal polynomials of
+order 2 to `degree` per continuous context variable). The non-linear features are
+orthogonal to the linear term, so `GxC_linear` and `GxC_nonlinear` partition the
+G×Cell-State variance; `fit$nonlinear$share` is the non-linear share (undefined, `NA`, when the total is not positive).}
+
+\item{n_features}{Rank of the RBF feature expansion (default 8).}
+
+\item{degree}{Highest polynomial order for `nonlinear = "poly"` (default 3).}
+
+\item{bandwidth}{RBF length scale in standard-deviation units of the standardized
+context (default: median pairwise distance).}
 
 \item{jackknife}{If `TRUE`, delete-donor-block jackknife standard errors.}
 

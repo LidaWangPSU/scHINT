@@ -231,7 +231,50 @@ stochastic noise. The aggregate context-dependent component is `GxC`; `G_total` 
 `G + GxC`. For the perturbation model the summary gives the variance of each component
 (`P`, `PxC`, `P_total`, per-context and per-group splits).
 
-## 8. Practical notes
+## 8. Non-linear G×Cell-State kernels
+
+The linear interaction kernel $c_{imk}c_{jnk}$ only captures genetic effects that change
+**linearly** with the cell state. A genetic effect that peaks mid-way along a trajectory,
+or switches on at one end, is largely invisible to it. With `nonlinear = "rbf"` or
+`"poly"` scHINT adds a second interaction kernel $k_{\rm NL}$ that is orthogonal to the
+linear one:
+
+$$
+\mathbb{E}(y_{im}y_{jn})\ \ni\ \sigma^2_{G\times C,\rm lin}K^G_{ij}\sum_k c_{imk}c_{jnk}
++\sigma^2_{G\times C,\rm NL}\,K^G_{ij}\,k_{\rm NL}(c_{im},c_{jn}),
+$$
+
+and the same two kernels (without $K^G$) are added as non-linear main effects of cell
+state, so that a purely non-genetic non-linear state effect is not absorbed by G×C.
+
+**Kernels.**
+
+* `"rbf"`: the Gaussian kernel on the standardized joint continuous context,
+  $k(c,c')=\exp\!\big(-\lVert c-c'\rVert^2/2\ell^2\big)$ with length scale $\ell$ (`bandwidth`, default
+  the median pairwise distance). It is approximated by a low-rank Nyström expansion on
+  $k$-means landmarks, $k(c,c')\approx\phi(c)^\top\phi(c')$ with `n_features` = $r$ features
+  (default 8), so the sufficient-statistics algorithm of section 5 applies unchanged
+  (the interaction regressor has $r^2$ columns per pair of components, not a cell-by-cell matrix).
+* `"poly"`: additive orthonormal polynomials of order $2,\dots,d$ (`degree`) of each continuous
+  context variable, $k_{\rm NL}(c,c')=\sum_{o=2}^{d}P_o(c)P_o(c')$.
+
+In both cases the features are centred (no constant part, which would be confounded with
+$\sigma_G^2$), projected onto the orthogonal complement of the linear span of the cell-state
+variables, and scaled to mean diagonal 1. Therefore the linear and non-linear parts do not
+overlap, and the variance components are on the same scale.
+
+**Output.** `fit$summary` gains `GxC_linear` and `GxC_nonlinear`; `GxC` is their sum and
+`G_total = G + GxC`. The non-linear heritability and the non-linear share are
+
+$$
+h^2_{G\times C,\rm NL}=\frac{\sigma^2_{G\times C,\rm NL}}{\sigma_G^2+\sigma^2_{G\times C,\rm lin}+\sigma^2_{G\times C,\rm NL}+\sigma_C^2+\sigma_o^2+\sigma_I^2},\qquad
+\text{share}=\frac{\sigma^2_{G\times C,\rm NL}}{\sigma^2_{G\times C,\rm lin}+\sigma^2_{G\times C,\rm NL}},
+$$
+
+with jackknife standard errors (`fit$nonlinear$share`). The share is only meaningful when
+the total G×Cell-State variance is clearly positive.
+
+## 9. Practical notes
 
 * Genotypes are standardized by allele frequency, $\operatorname{GRM}=XX^\top/p$.
 * The response is centred and scaled; context and covariates are standardized

@@ -1,0 +1,101 @@
+---
+title: "Tutorial: non-linear G×Cell-State heritability"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.5, fig.height = 3.6)
+library(scHINT)
+```
+
+The default G×Cell-State term lets the genetic effect change **linearly** along the cell
+state. Real regulation is often non-linear: an effect that peaks in the middle of a
+trajectory, or turns on at one end. `schint_cell(nonlinear = "rbf")` (or `"poly"`) adds a
+non-linear interaction kernel that is orthogonal to the linear one, and splits the
+G×Cell-State variance into a **linear** and a **non-linear** part
+([details](model.html), section 8).
+
+## Data with known shapes
+
+We simulate three genes with the same total G×Cell-State variance but different dependence on
+the cell state: linear, quadratic (a U-shape, purely non-linear) and a sine (partly linear).
+
+```{r sim}
+geno <- simulate_geno(400, 250, seed = 11)
+spec <- list(
+  LINEAR    = list(g = .2, gxc = .15, i = .1, cov = .05, shape = "linear"),
+  QUADRATIC = list(g = .2, gxc = .15, i = .1, cov = .05, shape = "quadratic"),
+  SINE      = list(g = .2, gxc = .15, i = .1, cov = .05, shape = "sine"))
+sim <- simulate_schint(geno, genes = spec, cells = c(20, 40), seed = 7)
+```
+
+## Fit
+
+```{r fit}
+covs <- c("pc1", "pc2", "age", "sex", "batch")
+fit <- schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state",
+                   covariates = covs, nonlinear = "rbf", jackknife = TRUE, n_blocks = 40)
+fit
+```
+
+`GxC_linear` is the variance explained by a linear dependence on `state`, `GxC_nonlinear`
+by the remaining non-linear dependence, `GxC` their sum. The last line reports the
+non-linear share with a jackknife standard error.
+
+## Three shapes
+
+```{r shapes}
+res <- do.call(rbind, lapply(names(spec), function(g) {
+  f <- schint_cell(sim$cell, g, "donor", geno = geno, context = "state", covariates = covs,
+                   nonlinear = "rbf", jackknife = TRUE, n_blocks = 40)
+  s <- f$summary
+  data.frame(gene = g,
+             linear = s$variance[s$term == "GxC_linear"], se_linear = s$se[s$term == "GxC_linear"],
+             nonlinear = s$variance[s$term == "GxC_nonlinear"], se_nonlinear = s$se[s$term == "GxC_nonlinear"],
+             share = f$nonlinear$share[["estimate"]])
+}))
+res
+```
+
+```{r plot, echo = FALSE}
+op <- par(mar = c(4, 4, 1, 1))
+m <- t(as.matrix(res[, c("linear", "nonlinear")]))
+colnames(m) <- res$gene
+x <- barplot(m, beside = TRUE, col = c("#0074d9", "#00908f"), ylab = "G×Cell-State variance",
+             ylim = c(-0.01, max(res$linear + 2 * res$se_linear, res$nonlinear + 2 * res$se_nonlinear)))
+se <- t(as.matrix(res[, c("se_linear", "se_nonlinear")]))
+arrows(x, m - 2 * se, x, m + 2 * se, angle = 90, code = 3, length = .03)
+legend("topleft", c("linear", "non-linear"), fill = c("#0074d9", "#00908f"), bty = "n")
+par(op)
+```
+
+The linear gene has all its G×Cell-State variance in the linear part, the quadratic gene in the
+non-linear part, and the sine (an odd function, correlated with the linear term) is split.
+Without the non-linear kernel the quadratic gene would show **no** G×Cell-State heritability
+at all:
+
+```{r linear-only}
+subset(schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state",
+                   covariates = covs, jackknife = TRUE, n_blocks = 40)$summary,
+       term %in% c("G", "GxC"), select = c(term, variance, se))
+```
+
+## Choosing the kernel
+
+| option | model | when to use |
+|---|---|---|
+| `nonlinear = "rbf"` | Gaussian kernel on the joint context (low-rank Nyström) | smooth, unknown shape; several state axes at once |
+| `nonlinear = "poly"` | additive polynomial orders 2..`degree` per variable | quick, interpretable (quadratic/cubic modulation) |
+
+```{r poly}
+schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state", covariates = covs,
+            nonlinear = "poly", degree = 3)$summary[, c("term", "variance")]
+```
+
+* `bandwidth` (RBF length scale, in standard deviations of the standardized context): smaller
+  values capture sharper variation. The default (median pairwise distance) is a good start.
+* `n_features` (RBF rank, default 8) and `degree` (polynomial, default 3) set the flexibility.
+* Only continuous context variables enter the non-linear kernel; categorical contexts already
+  allow arbitrary differences between levels.
+* The non-linear term costs power: use it as a refinement of a significant G×Cell-State
+  signal, and read the non-linear share only when `GxC` is clearly positive (it is `NA`
+  otherwise).

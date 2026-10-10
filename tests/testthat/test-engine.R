@@ -113,3 +113,27 @@ test_that("perturbation model equals explicit pairwise OLS (P, C, P:C)", {
   b <- solve(crossprod(X), crossprod(X, yy[ij[, 1]] * yy[ij[, 2]]))
   expect_equal(f$coefficients$estimate, as.numeric(b), tolerance = 1e-8)
 })
+
+test_that("non-linear kernels separate linear from non-linear G x Cell-State", {
+  geno <- simulate_geno(300, 150, seed = 5)
+  spec <- list(LIN = list(g = .2, gxc = .2, i = .1, cov = .05, shape = "linear"),
+               QUAD = list(g = .2, gxc = .2, i = .1, cov = .05, shape = "quadratic"))
+  s <- simulate_schint(geno, genes = spec, cells = c(20, 40), seed = 3)
+  for (nl in c("rbf", "poly")) {
+    fq <- schint_cell(s$cell, "QUAD", "donor", geno = geno, context = "state", nonlinear = nl)
+    fl <- schint_cell(s$cell, "LIN", "donor", geno = geno, context = "state", nonlinear = nl)
+    expect_gt(fq$nonlinear$share[["estimate"]], 0.7)
+    expect_lt(fl$nonlinear$share[["estimate"]], 0.25)
+    sm <- fq$summary
+    expect_equal(sm$variance[sm$term == "GxC"],
+                 sm$variance[sm$term == "GxC_linear"] + sm$variance[sm$term == "GxC_nonlinear"])
+  }
+  fj <- schint_cell(s$cell, "QUAD", "donor", geno = geno, context = "state", nonlinear = "rbf",
+                    jackknife = TRUE, n_blocks = 15)
+  expect_true(is.finite(fj$nonlinear$share[["se"]]))
+  # the non-linear features are orthogonal to the linear term and centred
+  C <- scale(as.matrix(s$cell["state"]))
+  U <- .nonlinear_terms(s$cell, "state", "rbf", 8L, 3L, NULL, 1)$terms$rbf$U
+  expect_lt(max(abs(crossprod(C, U))) / nrow(U), 1e-8)
+  expect_lt(max(abs(colMeans(U))), 1e-8)
+})

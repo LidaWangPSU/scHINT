@@ -29,6 +29,16 @@
 #'   shared component (pairs from the same level) and `"per_level"` fits one per level.
 #' @param ind_effect Include the shared-donor component `I` (default `TRUE`).
 #' @param context_main Include main-effect components for each context variable (default `TRUE`).
+#' @param nonlinear Non-linear cell-state kernel added to the linear G×Cell-State term:
+#'   `"none"` (default, linear only), `"rbf"` (Gaussian kernel on the joint continuous
+#'   context, low-rank Nyström approximation) or `"poly"` (additive orthogonal polynomials of
+#'   order 2 to `degree` per continuous context variable). The non-linear features are
+#'   orthogonal to the linear term, so `GxC_linear` and `GxC_nonlinear` partition the
+#'   G×Cell-State variance; `fit$nonlinear$share` is the non-linear share (undefined, `NA`, when the total is not positive).
+#' @param n_features Rank of the RBF feature expansion (default 8).
+#' @param degree Highest polynomial order for `nonlinear = "poly"` (default 3).
+#' @param bandwidth RBF length scale in standard-deviation units of the standardized
+#'   context (default: median pairwise distance).
 #' @param jackknife If `TRUE`, delete-donor-block jackknife standard errors.
 #' @param n_blocks Number of jackknife blocks over donors (default: one per donor).
 #' @param scale_x Standardize continuous context and covariates (default `TRUE`).
@@ -50,11 +60,15 @@ schint_cell <- function(data, y, id, geno = NULL, grm = NULL,
                         context = NULL, covariates = NULL,
                         cat_mode = c("pooled", "per_level"),
                         ind_effect = TRUE, context_main = TRUE,
+                        nonlinear = c("none", "rbf", "poly"), n_features = 8L, degree = 3L,
+                        bandwidth = NULL,
                         jackknife = FALSE, n_blocks = NULL,
                         scale_x = TRUE, seed = 1) {
   .schint_fit(data, y, id, context, covariates, geno, grm,
               match.arg(cat_mode), gxc = length(context) > 0L, ind_effect, context_main,
-              scale_x, jackknife, n_blocks, seed, match.call())
+              scale_x, jackknife, n_blocks, seed, match.call(),
+              nonlinear = match.arg(nonlinear), n_features = n_features, degree = degree,
+              bandwidth = bandwidth)
 }
 
 #' Sample-level G×Cell-Type heritability model
@@ -112,6 +126,11 @@ print.schint <- function(x, digits = 3, ...) {
       x$n_grm, " GRM", if (x$n_grm > 1) "s", "\n\n", sep = "")
   cat("Variance components (variance on the standardized-expression scale):\n")
   print(.compact_summary(x$summary, digits), row.names = FALSE, na.print = "")
+  if (!is.null(x$nonlinear)) {
+    sh <- x$nonlinear$share
+    cat("\nNon-linear share of G\u00d7Cell-State: ", signif(sh[["estimate"]], digits),
+        if (is.finite(sh[["se"]])) paste0(" (SE ", signif(sh[["se"]], digits), ")"), "\n", sep = "")
+  }
   if (!is.null(x$jackknife)) {
     cat("\nStandard errors: jackknife over ", x$jackknife$n_blocks, " donor blocks\n", sep = "")
   }
