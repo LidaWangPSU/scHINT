@@ -6,7 +6,7 @@
   (saturating-pathways arcsin kernel), with `n_features`, `degree` and `bandwidth`.
   G×Cell-State variance is split into `GxC_linear` and `GxC_nonlinear` (jackknife SEs,
   `fit$nonlinear$share`); every fit reports its HE loss (`fit$he_loss`).
-* `simulate_schint()` can generate non-linear G×state shapes (`shape`).
+* `simulate_schint()` can generate non-linear G×state shapes (`shape`: `"quadratic"`, `"sine"`, `"bump"`).
 * New tutorial: non-linear G×Cell-State heritability (under development).
 
 # scHINT 0.1.0

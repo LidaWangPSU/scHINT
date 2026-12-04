@@ -7,7 +7,8 @@
 #' @param geno Donors x SNPs dosage matrix (row names = donor IDs).
 #' @param genes Named list; each element is a list with `g` (main genetic
 #'   variance), `gxc` (genotype x state / cell-type-specific genetic variance),
-#'   optional `shape` (`"linear"` default, `"quadratic"` or `"sine"`: how the cell-level
+#'   optional `shape` (`"linear"` default, `"quadratic"`, `"sine"` or `"bump"`, a peak at
+#'   state 0.5: how the cell-level
 #'   G x state effect depends on the state),
 #'   `i` (donor variance), `cov` (covariate variance); the remainder is noise.
 #' @param n_causal Number of causal SNPs per gene.
@@ -83,7 +84,8 @@ simulate_schint <- function(geno,
       linear = cell$state,
       quadratic = z(cell$state^2),                    # even: purely non-linear
       sine = z(sin(1.5 * cell$state)),                # odd: partly linear
-      stop("`shape` must be \"linear\", \"quadratic\" or \"sine\".", call. = FALSE))
+      bump = z(exp(-(cell$state - 0.5)^2 / 0.5)),     # peak at state 0.5: about 80% non-linear
+      stop("`shape` must be \"linear\", \"quadratic\", \"sine\" or \"bump\".", call. = FALSE))
     cell[[gn]] <- sqrt(p$g) * g1[ci] + sqrt(p$gxc) * g2[ci] * fs +
       sqrt(p$i) * z(di)[ci] + sqrt(p$cov) * z(cell_cov) + sqrt(noise) * stats::rnorm(N)
     ## sample level: shared G + cell-type-specific G

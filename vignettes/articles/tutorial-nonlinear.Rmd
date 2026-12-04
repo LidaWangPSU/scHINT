@@ -21,8 +21,15 @@ G×Cell-State variance into a **linear** and a **non-linear** part
 
 ## Data with known shapes
 
-We simulate three genes with the same total G×Cell-State variance but different dependence on
-the cell state: linear, quadratic (a U-shape, purely non-linear) and a sine (partly linear).
+We simulate four genes with the same total G×Cell-State variance (0.15) but different
+dependence on the cell state:
+
+| gene | how the genetic effect changes along the state | true linear | true non-linear |
+|---|---|---|---|
+| `expr_linear` | linearly | 0.15 | 0 |
+| `expr_quadratic` | U-shape, $c^2$ | 0 | 0.15 |
+| `expr_sine` | wave, $\sin(1.5c)$ | 0.07 | 0.08 |
+| `expr_bump` | peak at $c = 0.5$, $\exp(-(c-0.5)^2/0.5)$ | 0.03 | 0.12 |
 
 ```{r sim}
 geno <- simulate_geno(400, 250, seed = 11)
@@ -30,16 +37,17 @@ v <- list(g = .2, gxc = .15, i = .1, cov = .05)   # variance components
 spec <- list(
   expr_linear    = c(v, shape = "linear"),
   expr_quadratic = c(v, shape = "quadratic"),
-  expr_sine      = c(v, shape = "sine"))
-sim <- simulate_schint(geno, genes = spec, cells = c(20, 40), seed = 7)
+  expr_sine      = c(v, shape = "sine"),
+  expr_bump      = c(v, shape = "bump"))
+sim <- simulate_schint(geno, genes = spec, cells = c(20, 40), seed = 34)
 ```
 
 `sim$cell` has one row per cell. The columns are the expression of each simulated gene
-(`expr_linear`, `expr_quadratic`, `expr_sine`), the donor ID (`donor`, matching the row names
+(`expr_linear`, `expr_quadratic`, `expr_sine`, `expr_bump`), the donor ID (`donor`, matching the row names
 of `geno`), the cell state (`state`) and covariates.
 
 ```{r columns}
-cols <- c("donor", "state", "expr_linear", "expr_quadratic", "expr_sine")
+cols <- c("donor", "state", names(spec))
 head(sim$cell[, cols], 3)
 ```
 
@@ -68,7 +76,7 @@ fit$nonlinear$candidates
 The jackknife is run for the chosen kernel only, so its standard errors are conditional on
 that choice.
 
-## Three shapes
+## Four shapes
 
 ```{r shapes}
 res <- do.call(rbind, lapply(names(spec), function(g) {
@@ -86,20 +94,23 @@ res <- do.call(rbind, lapply(names(spec), function(g) {
 format(res, digits = 2)
 ```
 
-```{r plot, echo = FALSE}
-op <- par(mar = c(4, 4, 1, 1))
+```{r plot, echo = FALSE, fig.height = 4.2}
+op <- par(mar = c(6.5, 4, 1, 1), xpd = NA)
 m <- t(as.matrix(res[, c("linear", "nonlinear")]))
 colnames(m) <- res$gene
 x <- barplot(m, beside = TRUE, col = c("#0074d9", "#00908f"), ylab = "G×Cell-State variance",
              ylim = c(-0.01, max(res$linear + 2 * res$se_linear, res$nonlinear + 2 * res$se_nonlinear)))
 se <- t(as.matrix(res[, c("se_linear", "se_nonlinear")]))
 arrows(x, m - 2 * se, x, m + 2 * se, angle = 90, code = 3, length = .03)
-legend("topleft", c("linear", "non-linear"), fill = c("#0074d9", "#00908f"), bty = "n")
+legend("bottom", inset = c(0, -0.32), horiz = TRUE, c("linear", "non-linear"),
+       fill = c("#0074d9", "#00908f"), bty = "n")
 par(op)
 ```
 
-The linear gene has all its G×Cell-State variance in the linear part, the quadratic gene in the
-non-linear part, and the sine (an odd function, correlated with the linear term) is split.
+Each estimate is close to the truth in the table above (whiskers: ±2 jackknife SE). The linear
+gene has all its G×Cell-State variance in the linear part and the quadratic gene in the
+non-linear part. The sine and the bump are partly correlated with the linear term, so they
+are split, the bump mostly non-linear.
 Without the non-linear kernel the quadratic gene would show **no** G×Cell-State heritability
 at all:
 
