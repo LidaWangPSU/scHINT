@@ -13,6 +13,8 @@
   heritability](https://LidaWangPSU.github.io/scHINT/articles/tutorial-cell-state.md):
 - [Tutorial: G×Cell-Type heritability
   (pseudobulk)](https://LidaWangPSU.github.io/scHINT/articles/tutorial-cell-type.md):
+- [Tutorial: non-linear G×Cell-State heritability (under
+  development)](https://LidaWangPSU.github.io/scHINT/articles/tutorial-nonlinear.md):
 - [Tutorial: perturbation
   heritability](https://LidaWangPSU.github.io/scHINT/articles/tutorial-perturbation.md):
 - [Users

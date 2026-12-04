@@ -240,7 +240,70 @@ without stochastic noise. The aggregate context-dependent component is
 gives the variance of each component (`P`, `PxC`, `P_total`, per-context
 and per-group splits).
 
-## 8. Practical notes
+## 8. Non-linear G×Cell-State kernels (under development)
+
+The linear interaction kernel \\c\_{imk}c\_{jnk}\\ only captures genetic
+effects that change **linearly** with the cell state. A genetic effect
+that peaks mid-way along a trajectory, or switches on at one end, is
+largely invisible to it. With `nonlinear = "rbf"` or `"poly"` scHINT
+adds a second interaction kernel \\k\_{\rm NL}\\ that is orthogonal to
+the linear one:
+
+\\ \mathbb{E}(y\_{im}y\_{jn})\\ \ni\\ \sigma^2\_{G\times C,\rm
+lin}K^G\_{ij}\sum_k c\_{imk}c\_{jnk} +\sigma^2\_{G\times C,\rm
+NL}\\K^G\_{ij}\\k\_{\rm NL}(c\_{im},c\_{jn}), \\
+
+and the same two kernels (without \\K^G\\) are added as non-linear main
+effects of cell state, so that a purely non-genetic non-linear state
+effect is not absorbed by G×C.
+
+**Kernels.**
+
+- `"rbf"`: the Gaussian kernel on the standardized joint continuous
+  context, \\k(c,c')=\exp\\\big(-\lVert c-c'\rVert^2/2\ell^2\big)\\ with
+  length scale \\\ell\\ (`bandwidth`, default the median pairwise
+  distance). It is approximated by a low-rank Nyström expansion on
+  \\k\\-means landmarks, \\k(c,c')\approx\phi(c)^\top\phi(c')\\ with
+  `n_features` = \\r\\ features (default 8), so the
+  sufficient-statistics algorithm of section 5 applies unchanged (the
+  interaction regressor has \\r^2\\ columns per pair of components, not
+  a cell-by-cell matrix).
+- `"poly"`: additive orthonormal polynomials of order \\2,\dots,d\\
+  (`degree`) of each continuous context variable, \\k\_{\rm
+  NL}(c,c')=\sum\_{o=2}^{d}P_o(c)P_o(c')\\.
+- `"sp"`: the saturating-pathways (arcsin) kernel of Weissbrod et
+  al. (2016), \\k(c,c')=\tfrac{2}{\pi}\arcsin\\\big((1+c^\top
+  c')/\sqrt{(\theta+1+\lVert c\rVert^2)(\theta+1+\lVert
+  c'\rVert^2)}\big)\\, \\\theta=1\\, with the same Nyström expansion as
+  the RBF kernel.
+- `"auto"`: fits eight candidates (polynomials of orders 2-3 and 2-5;
+  RBF with the median, 0.3, 0.5 and 0.8 bandwidths; arcsin with
+  \\\theta\\ = 0.1 and 1) and keeps the one with the smallest HE loss,
+  \\1-\hat\beta^\top X^\top y\\/\sum\_{a\<b}(y_ay_b)^2\\. Jackknife
+  standard errors are computed for the chosen kernel, conditional on the
+  choice.
+
+In both cases the features are centred (no constant part, which would be
+confounded with \\\sigma_G^2\\), projected onto the orthogonal
+complement of the linear span of the cell-state variables, and scaled to
+mean diagonal 1. Therefore the linear and non-linear parts do not
+overlap, and the variance components are on the same scale.
+
+**Output.** `fit$summary` gains `GxC_linear` and `GxC_nonlinear`; `GxC`
+is their sum and `G_total = G + GxC`. The non-linear heritability and
+the non-linear share are
+
+\\ h^2\_{G\times C,\rm NL}=\frac{\sigma^2\_{G\times C,\rm
+NL}}{\sigma_G^2+\sigma^2\_{G\times C,\rm lin}+\sigma^2\_{G\times C,\rm
+NL}+\sigma_C^2+\sigma_o^2+\sigma_I^2},\qquad
+\text{share}=\frac{\sigma^2\_{G\times C,\rm NL}}{\sigma^2\_{G\times
+C,\rm lin}+\sigma^2\_{G\times C,\rm NL}}, \\
+
+with jackknife standard errors (`fit$nonlinear$share`). The share is
+only meaningful when the total G×Cell-State variance is clearly
+positive.
+
+## 9. Practical notes
 
 - Genotypes are standardized by allele frequency,
   \\\operatorname{GRM}=XX^\top/p\\.

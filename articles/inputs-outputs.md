@@ -83,7 +83,7 @@ fit <- schint_cell(ex$cell, "GENE_A", "donor", geno = ex$geno, context = "state"
 names(fit)
 #>  [1] "coefficients" "summary"      "n_obs"        "n_donors"     "n_grm"       
 #>  [6] "grm_names"    "context"      "covariates"   "cat_mode"     "XtX"         
-#> [11] "Xty"          "jackknife"    "call"
+#> [11] "Xty"          "he_loss"      "jackknife"    "nonlinear"    "call"
 ```
 
 **`fit$summary`** – grouped variance components (what you usually
