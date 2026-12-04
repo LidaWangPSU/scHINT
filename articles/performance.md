@@ -38,19 +38,19 @@ cells$n_cells <- 300 * cells$cells_per_donor
 cells$seconds <- sapply(cells$cells_per_donor, function(m) time_fit(300, m))
 cells
 #>   cells_per_donor n_cells seconds
-#> 1              10    3000   0.074
-#> 2              20    6000   0.070
-#> 3              40   12000   0.078
-#> 4              80   24000   0.127
-#> 5             160   48000   0.169
+#> 1              10    3000   0.075
+#> 2              20    6000   0.069
+#> 3              40   12000   0.081
+#> 4              80   24000   0.131
+#> 5             160   48000   0.174
 donors <- data.frame(n_donors = c(100, 200, 400, 600))
 donors$seconds <- sapply(donors$n_donors, function(n) time_fit(n, 30))
 donors
 #>   n_donors seconds
-#> 1      100   0.036
-#> 2      200   0.056
-#> 3      400   0.100
-#> 4      600   0.158
+#> 1      100   0.037
+#> 2      200   0.057
+#> 3      400   0.106
+#> 4      600   0.163
 ```
 
 ![](performance_files/figure-html/bench-plot-1.png)

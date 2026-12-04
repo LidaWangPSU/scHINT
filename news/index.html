@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">scHINT</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,13 +61,18 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.1.0" id="schint-010">scHINT 0.1.0<a class="anchor" aria-label="anchor" href="#schint-010"></a></h2>
-<ul><li>Initial release: <code><a href="../reference/schint_cell.html">schint_cell()</a></code>, <code><a href="../reference/schint_sample.html">schint_sample()</a></code>, <code><a href="../reference/schint_pert.html">schint_pert()</a></code>, GRM helpers, simulated example data.</li>
-<li>Non-linear G×Cell-State heritability (under development; the interface and defaults may change): <code><a href="../reference/schint_cell.html">schint_cell()</a></code> gains <code>nonlinear = "auto"</code> (the best of eight candidate kernels by HE loss), <code>"rbf"</code> (Gaussian kernel, Nyström approximation), <code>"poly"</code> (orthogonal polynomials) or <code>"sp"</code> (saturating-pathways arcsin kernel), with <code>n_features</code>, <code>degree</code> and <code>bandwidth</code>. G×Cell-State variance is split into <code>GxC_linear</code> and <code>GxC_nonlinear</code> (jackknife SEs, <code>fit$nonlinear$share</code>); every fit reports its HE loss (<code>fit$he_loss</code>).</li>
+<h2 class="pkg-version" data-toc-text="0.1.1" id="schint-011">scHINT 0.1.1<a class="anchor" aria-label="anchor" href="#schint-011"></a></h2>
+<ul><li>Non-linear G×Cell-State heritability (under development; the interface and defaults may change): <code><a href="../reference/schint_cell.html">schint_cell()</a></code> gains <code>nonlinear = "auto"</code> (the best of eight candidate kernels by HE loss), <code>"rbf"</code> (Gaussian kernel, Nyström approximation), <code>"poly"</code> (orthogonal polynomials) or <code>"sp"</code> (saturating-pathways arcsin kernel), with <code>n_features</code>, <code>degree</code> and <code>bandwidth</code>. G×Cell-State variance is split into <code>GxC_linear</code> and <code>GxC_nonlinear</code> (jackknife SEs, <code>fit$nonlinear$share</code>); every fit reports its HE loss (<code>fit$he_loss</code>).</li>
 <li>
 <code><a href="../reference/simulate_schint.html">simulate_schint()</a></code> can generate non-linear G×state shapes (<code>shape</code>).</li>
+<li>New tutorial: non-linear G×Cell-State heritability (under development).</li>
 </ul></div>
-  </main></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.0" id="schint-010">scHINT 0.1.0<a class="anchor" aria-label="anchor" href="#schint-010"></a></h2>
+<ul><li>Initial release: <code><a href="../reference/schint_cell.html">schint_cell()</a></code>, <code><a href="../reference/schint_sample.html">schint_sample()</a></code>, <code><a href="../reference/schint_pert.html">schint_pert()</a></code>, GRM helpers, simulated example data.</li>
+</ul></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">
