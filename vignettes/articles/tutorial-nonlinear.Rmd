@@ -26,19 +26,30 @@ the cell state: linear, quadratic (a U-shape, purely non-linear) and a sine (par
 
 ```{r sim}
 geno <- simulate_geno(400, 250, seed = 11)
+v <- list(g = .2, gxc = .15, i = .1, cov = .05)   # variance components
 spec <- list(
-  LINEAR    = list(g = .2, gxc = .15, i = .1, cov = .05, shape = "linear"),
-  QUADRATIC = list(g = .2, gxc = .15, i = .1, cov = .05, shape = "quadratic"),
-  SINE      = list(g = .2, gxc = .15, i = .1, cov = .05, shape = "sine"))
+  expr_linear    = c(v, shape = "linear"),
+  expr_quadratic = c(v, shape = "quadratic"),
+  expr_sine      = c(v, shape = "sine"))
 sim <- simulate_schint(geno, genes = spec, cells = c(20, 40), seed = 7)
+```
+
+`sim$cell` has one row per cell. The columns are the expression of each simulated gene
+(`expr_linear`, `expr_quadratic`, `expr_sine`), the donor ID (`donor`, matching the row names
+of `geno`), the cell state (`state`) and covariates.
+
+```{r columns}
+cols <- c("donor", "state", "expr_linear", "expr_quadratic", "expr_sine")
+head(sim$cell[, cols], 3)
 ```
 
 ## Fit
 
 ```{r fit}
 covs <- c("pc1", "pc2", "age", "sex", "batch")
-fit <- schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state",
-                   covariates = covs, nonlinear = "auto", jackknife = TRUE, n_blocks = 40)
+fit <- schint_cell(data = sim$cell, y = "expr_quadratic", id = "donor",
+                   geno = geno, context = "state", covariates = covs,
+                   nonlinear = "auto", jackknife = TRUE, n_blocks = 40)
 fit
 ```
 
@@ -61,15 +72,18 @@ that choice.
 
 ```{r shapes}
 res <- do.call(rbind, lapply(names(spec), function(g) {
-  f <- schint_cell(sim$cell, g, "donor", geno = geno, context = "state", covariates = covs,
+  f <- schint_cell(data = sim$cell, y = g, id = "donor",
+                   geno = geno, context = "state", covariates = covs,
                    nonlinear = "auto", jackknife = TRUE, n_blocks = 40)
   s <- f$summary
+  lin <- s[s$term == "GxC_linear", ]
+  nl <- s[s$term == "GxC_nonlinear", ]
   data.frame(gene = g, kernel = f$nonlinear$kernel,
-             linear = s$variance[s$term == "GxC_linear"], se_linear = s$se[s$term == "GxC_linear"],
-             nonlinear = s$variance[s$term == "GxC_nonlinear"], se_nonlinear = s$se[s$term == "GxC_nonlinear"],
+             linear = lin$variance, se_linear = lin$se,
+             nonlinear = nl$variance, se_nonlinear = nl$se,
              share = f$nonlinear$share[["estimate"]])
 }))
-res
+format(res, digits = 2)
 ```
 
 ```{r plot, echo = FALSE}
@@ -90,8 +104,10 @@ Without the non-linear kernel the quadratic gene would show **no** G×Cell-State
 at all:
 
 ```{r linear-only}
-subset(schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state",
-                   covariates = covs, jackknife = TRUE, n_blocks = 40)$summary,
+fit_lin <- schint_cell(data = sim$cell, y = "expr_quadratic", id = "donor",
+                       geno = geno, context = "state", covariates = covs,
+                       jackknife = TRUE, n_blocks = 40)
+subset(fit_lin$summary,
        term %in% c("G", "GxC"), select = c(term, variance, se))
 ```
 
@@ -109,8 +125,10 @@ The eight `auto` candidates can also be requested directly: `"poly3"`, `"poly5"`
 bandwidth) and `"sp0.1"`, `"sp1"` (arcsin kernel with $\theta$ = 0.1 or 1).
 
 ```{r poly}
-schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state", covariates = covs,
-            nonlinear = "poly", degree = 3)$summary[, c("term", "variance")]
+fit_poly <- schint_cell(data = sim$cell, y = "expr_quadratic", id = "donor",
+                        geno = geno, context = "state", covariates = covs,
+                        nonlinear = "poly", degree = 3)
+fit_poly$summary[, c("term", "variance")]
 ```
 
 * `bandwidth` (RBF length scale, in standard deviations of the standardized context): smaller
