@@ -23,11 +23,27 @@ purely non-linear) and a sine (partly linear).
 ``` r
 
 geno <- simulate_geno(400, 250, seed = 11)
+v <- list(g = .2, gxc = .15, i = .1, cov = .05)   # variance components
 spec <- list(
-  LINEAR    = list(g = .2, gxc = .15, i = .1, cov = .05, shape = "linear"),
-  QUADRATIC = list(g = .2, gxc = .15, i = .1, cov = .05, shape = "quadratic"),
-  SINE      = list(g = .2, gxc = .15, i = .1, cov = .05, shape = "sine"))
+  expr_linear    = c(v, shape = "linear"),
+  expr_quadratic = c(v, shape = "quadratic"),
+  expr_sine      = c(v, shape = "sine"))
 sim <- simulate_schint(geno, genes = spec, cells = c(20, 40), seed = 7)
+```
+
+`sim$cell` has one row per cell. The columns are the expression of each
+simulated gene (`expr_linear`, `expr_quadratic`, `expr_sine`), the donor
+ID (`donor`, matching the row names of `geno`), the cell state (`state`)
+and covariates.
+
+``` r
+
+cols <- c("donor", "state", "expr_linear", "expr_quadratic", "expr_sine")
+head(sim$cell[, cols], 3)
+#>   donor      state expr_linear expr_quadratic  expr_sine
+#> 1  D001 -0.7921907   1.8892671      0.4211781 -0.9000517
+#> 2  D001 -1.2430882  -0.5279349      0.4818374 -1.7801149
+#> 3  D001 -2.0823712   1.1967828      0.4814475 -1.6085887
 ```
 
 ## Fit
@@ -35,8 +51,9 @@ sim <- simulate_schint(geno, genes = spec, cells = c(20, 40), seed = 7)
 ``` r
 
 covs <- c("pc1", "pc2", "age", "sex", "batch")
-fit <- schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state",
-                   covariates = covs, nonlinear = "auto", jackknife = TRUE, n_blocks = 40)
+fit <- schint_cell(data = sim$cell, y = "expr_quadratic", id = "donor",
+                   geno = geno, context = "state", covariates = covs,
+                   nonlinear = "auto", jackknife = TRUE, n_blocks = 40)
 fit
 #> scHINT model: 12137 observations, 400 donors, 1 GRM
 #> 
@@ -90,23 +107,22 @@ are conditional on that choice.
 ``` r
 
 res <- do.call(rbind, lapply(names(spec), function(g) {
-  f <- schint_cell(sim$cell, g, "donor", geno = geno, context = "state", covariates = covs,
+  f <- schint_cell(data = sim$cell, y = g, id = "donor",
+                   geno = geno, context = "state", covariates = covs,
                    nonlinear = "auto", jackknife = TRUE, n_blocks = 40)
   s <- f$summary
+  lin <- s[s$term == "GxC_linear", ]
+  nl <- s[s$term == "GxC_nonlinear", ]
   data.frame(gene = g, kernel = f$nonlinear$kernel,
-             linear = s$variance[s$term == "GxC_linear"], se_linear = s$se[s$term == "GxC_linear"],
-             nonlinear = s$variance[s$term == "GxC_nonlinear"], se_nonlinear = s$se[s$term == "GxC_nonlinear"],
+             linear = lin$variance, se_linear = lin$se,
+             nonlinear = nl$variance, se_nonlinear = nl$se,
              share = f$nonlinear$share[["estimate"]])
 }))
-res
-#>        gene kernel       linear  se_linear    nonlinear se_nonlinear
-#> 1    LINEAR  poly5 0.1611073594 0.02763701 -0.008588698  0.005950959
-#> 2 QUADRATIC  poly5 0.0002671319 0.00621269  0.087616399  0.032558864
-#> 3      SINE  poly5 0.0588398737 0.01026964  0.070376165  0.018769514
-#>         share
-#> 1 -0.05631244
-#> 2  0.99696039
-#> 3  0.54463955
+format(res, digits = 2)
+#>             gene kernel  linear se_linear nonlinear se_nonlinear  share
+#> 1    expr_linear  poly5 0.16111    0.0276   -0.0086        0.006 -0.056
+#> 2 expr_quadratic  poly5 0.00027    0.0062    0.0876        0.033  0.997
+#> 3      expr_sine  poly5 0.05884    0.0103    0.0704        0.019  0.545
 ```
 
 ![](tutorial-nonlinear_files/figure-html/plot-1.png)
@@ -119,8 +135,10 @@ heritability at all:
 
 ``` r
 
-subset(schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state",
-                   covariates = covs, jackknife = TRUE, n_blocks = 40)$summary,
+fit_lin <- schint_cell(data = sim$cell, y = "expr_quadratic", id = "donor",
+                       geno = geno, context = "state", covariates = covs,
+                       jackknife = TRUE, n_blocks = 40)
+subset(fit_lin$summary,
        term %in% c("G", "GxC"), select = c(term, variance, se))
 #>   term    variance          se
 #> 1    G 0.224170523 0.040680141
@@ -143,8 +161,10 @@ The eight `auto` candidates can also be requested directly: `"poly3"`,
 
 ``` r
 
-schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state", covariates = covs,
-            nonlinear = "poly", degree = 3)$summary[, c("term", "variance")]
+fit_poly <- schint_cell(data = sim$cell, y = "expr_quadratic", id = "donor",
+                        geno = geno, context = "state", covariates = covs,
+                        nonlinear = "poly", degree = 3)
+fit_poly$summary[, c("term", "variance")]
 #>              term     variance
 #> 1               G 0.2241698442
 #> 2      GxC_linear 0.0002803417

@@ -118,19 +118,33 @@ different dependence on the cell state: linear, quadratic (a U-shape,
 purely non-linear) and a sine (partly linear).</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">geno</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_geno.html">simulate_geno</a></span><span class="op">(</span><span class="fl">400</span>, <span class="fl">250</span>, seed <span class="op">=</span> <span class="fl">11</span><span class="op">)</span></span>
+<span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>g <span class="op">=</span> <span class="fl">.2</span>, gxc <span class="op">=</span> <span class="fl">.15</span>, i <span class="op">=</span> <span class="fl">.1</span>, cov <span class="op">=</span> <span class="fl">.05</span><span class="op">)</span>   <span class="co"># variance components</span></span>
 <span><span class="va">spec</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  LINEAR    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>g <span class="op">=</span> <span class="fl">.2</span>, gxc <span class="op">=</span> <span class="fl">.15</span>, i <span class="op">=</span> <span class="fl">.1</span>, cov <span class="op">=</span> <span class="fl">.05</span>, shape <span class="op">=</span> <span class="st">"linear"</span><span class="op">)</span>,</span>
-<span>  QUADRATIC <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>g <span class="op">=</span> <span class="fl">.2</span>, gxc <span class="op">=</span> <span class="fl">.15</span>, i <span class="op">=</span> <span class="fl">.1</span>, cov <span class="op">=</span> <span class="fl">.05</span>, shape <span class="op">=</span> <span class="st">"quadratic"</span><span class="op">)</span>,</span>
-<span>  SINE      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>g <span class="op">=</span> <span class="fl">.2</span>, gxc <span class="op">=</span> <span class="fl">.15</span>, i <span class="op">=</span> <span class="fl">.1</span>, cov <span class="op">=</span> <span class="fl">.05</span>, shape <span class="op">=</span> <span class="st">"sine"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  expr_linear    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">v</span>, shape <span class="op">=</span> <span class="st">"linear"</span><span class="op">)</span>,</span>
+<span>  expr_quadratic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">v</span>, shape <span class="op">=</span> <span class="st">"quadratic"</span><span class="op">)</span>,</span>
+<span>  expr_sine      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">v</span>, shape <span class="op">=</span> <span class="st">"sine"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_schint.html">simulate_schint</a></span><span class="op">(</span><span class="va">geno</span>, genes <span class="op">=</span> <span class="va">spec</span>, cells <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">40</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">7</span><span class="op">)</span></span></code></pre></div>
+<p><code>sim$cell</code> has one row per cell. The columns are the
+expression of each simulated gene (<code>expr_linear</code>,
+<code>expr_quadratic</code>, <code>expr_sine</code>), the donor ID
+(<code>donor</code>, matching the row names of <code>geno</code>), the
+cell state (<code>state</code>) and covariates.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"donor"</span>, <span class="st">"state"</span>, <span class="st">"expr_linear"</span>, <span class="st">"expr_quadratic"</span>, <span class="st">"expr_sine"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">cell</span><span class="op">[</span>, <span class="va">cols</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   donor      state expr_linear expr_quadratic  expr_sine</span></span>
+<span><span class="co">#&gt; 1  D001 -0.7921907   1.8892671      0.4211781 -0.9000517</span></span>
+<span><span class="co">#&gt; 2  D001 -1.2430882  -0.5279349      0.4818374 -1.7801149</span></span>
+<span><span class="co">#&gt; 3  D001 -2.0823712   1.1967828      0.4814475 -1.6085887</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="fit">Fit<a class="anchor" aria-label="anchor" href="#fit"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">covs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pc1"</span>, <span class="st">"pc2"</span>, <span class="st">"age"</span>, <span class="st">"sex"</span>, <span class="st">"batch"</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/schint_cell.html">schint_cell</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">cell</span>, <span class="st">"QUADRATIC"</span>, <span class="st">"donor"</span>, geno <span class="op">=</span> <span class="va">geno</span>, context <span class="op">=</span> <span class="st">"state"</span>,</span>
-<span>                   covariates <span class="op">=</span> <span class="va">covs</span>, nonlinear <span class="op">=</span> <span class="st">"auto"</span>, jackknife <span class="op">=</span> <span class="cn">TRUE</span>, n_blocks <span class="op">=</span> <span class="fl">40</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/schint_cell.html">schint_cell</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">cell</span>, y <span class="op">=</span> <span class="st">"expr_quadratic"</span>, id <span class="op">=</span> <span class="st">"donor"</span>,</span>
+<span>                   geno <span class="op">=</span> <span class="va">geno</span>, context <span class="op">=</span> <span class="st">"state"</span>, covariates <span class="op">=</span> <span class="va">covs</span>,</span>
+<span>                   nonlinear <span class="op">=</span> <span class="st">"auto"</span>, jackknife <span class="op">=</span> <span class="cn">TRUE</span>, n_blocks <span class="op">=</span> <span class="fl">40</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span>
 <span><span class="co">#&gt; scHINT model: 12137 observations, 400 donors, 1 GRM</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -159,7 +173,7 @@ jackknife standard error.</p>
 kernels and keeps the one with the smallest Haseman-Elston loss (the
 residual sum of squares of the pair regression, as a fraction of <span class="math inline">\(\sum_{a&lt;b}(y_ay_b)^2\)</span>). All candidates
 are listed in the fit:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">nonlinear</span><span class="op">$</span><span class="va">candidates</span></span>
 <span><span class="co">#&gt;   kernel   he_loss chosen</span></span>
 <span><span class="co">#&gt; 1  poly3 0.9989023  FALSE</span></span>
@@ -176,34 +190,35 @@ errors are conditional on that choice.</p>
 <div class="section level2">
 <h2 id="three-shapes">Three shapes<a class="anchor" aria-label="anchor" href="#three-shapes"></a>
 </h2>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">spec</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">g</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/schint_cell.html">schint_cell</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">cell</span>, <span class="va">g</span>, <span class="st">"donor"</span>, geno <span class="op">=</span> <span class="va">geno</span>, context <span class="op">=</span> <span class="st">"state"</span>, covariates <span class="op">=</span> <span class="va">covs</span>,</span>
+<span>  <span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/schint_cell.html">schint_cell</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">cell</span>, y <span class="op">=</span> <span class="va">g</span>, id <span class="op">=</span> <span class="st">"donor"</span>,</span>
+<span>                   geno <span class="op">=</span> <span class="va">geno</span>, context <span class="op">=</span> <span class="st">"state"</span>, covariates <span class="op">=</span> <span class="va">covs</span>,</span>
 <span>                   nonlinear <span class="op">=</span> <span class="st">"auto"</span>, jackknife <span class="op">=</span> <span class="cn">TRUE</span>, n_blocks <span class="op">=</span> <span class="fl">40</span><span class="op">)</span></span>
 <span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="va">f</span><span class="op">$</span><span class="va">summary</span></span>
+<span>  <span class="va">lin</span> <span class="op">&lt;-</span> <span class="va">s</span><span class="op">[</span><span class="va">s</span><span class="op">$</span><span class="va">term</span> <span class="op">==</span> <span class="st">"GxC_linear"</span>, <span class="op">]</span></span>
+<span>  <span class="va">nl</span> <span class="op">&lt;-</span> <span class="va">s</span><span class="op">[</span><span class="va">s</span><span class="op">$</span><span class="va">term</span> <span class="op">==</span> <span class="st">"GxC_nonlinear"</span>, <span class="op">]</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>gene <span class="op">=</span> <span class="va">g</span>, kernel <span class="op">=</span> <span class="va">f</span><span class="op">$</span><span class="va">nonlinear</span><span class="op">$</span><span class="va">kernel</span>,</span>
-<span>             linear <span class="op">=</span> <span class="va">s</span><span class="op">$</span><span class="va">variance</span><span class="op">[</span><span class="va">s</span><span class="op">$</span><span class="va">term</span> <span class="op">==</span> <span class="st">"GxC_linear"</span><span class="op">]</span>, se_linear <span class="op">=</span> <span class="va">s</span><span class="op">$</span><span class="va">se</span><span class="op">[</span><span class="va">s</span><span class="op">$</span><span class="va">term</span> <span class="op">==</span> <span class="st">"GxC_linear"</span><span class="op">]</span>,</span>
-<span>             nonlinear <span class="op">=</span> <span class="va">s</span><span class="op">$</span><span class="va">variance</span><span class="op">[</span><span class="va">s</span><span class="op">$</span><span class="va">term</span> <span class="op">==</span> <span class="st">"GxC_nonlinear"</span><span class="op">]</span>, se_nonlinear <span class="op">=</span> <span class="va">s</span><span class="op">$</span><span class="va">se</span><span class="op">[</span><span class="va">s</span><span class="op">$</span><span class="va">term</span> <span class="op">==</span> <span class="st">"GxC_nonlinear"</span><span class="op">]</span>,</span>
+<span>             linear <span class="op">=</span> <span class="va">lin</span><span class="op">$</span><span class="va">variance</span>, se_linear <span class="op">=</span> <span class="va">lin</span><span class="op">$</span><span class="va">se</span>,</span>
+<span>             nonlinear <span class="op">=</span> <span class="va">nl</span><span class="op">$</span><span class="va">variance</span>, se_nonlinear <span class="op">=</span> <span class="va">nl</span><span class="op">$</span><span class="va">se</span>,</span>
 <span>             share <span class="op">=</span> <span class="va">f</span><span class="op">$</span><span class="va">nonlinear</span><span class="op">$</span><span class="va">share</span><span class="op">[[</span><span class="st">"estimate"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">res</span></span>
-<span><span class="co">#&gt;        gene kernel       linear  se_linear    nonlinear se_nonlinear</span></span>
-<span><span class="co">#&gt; 1    LINEAR  poly5 0.1611073594 0.02763701 -0.008588698  0.005950959</span></span>
-<span><span class="co">#&gt; 2 QUADRATIC  poly5 0.0002671319 0.00621269  0.087616399  0.032558864</span></span>
-<span><span class="co">#&gt; 3      SINE  poly5 0.0588398737 0.01026964  0.070376165  0.018769514</span></span>
-<span><span class="co">#&gt;         share</span></span>
-<span><span class="co">#&gt; 1 -0.05631244</span></span>
-<span><span class="co">#&gt; 2  0.99696039</span></span>
-<span><span class="co">#&gt; 3  0.54463955</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">res</span>, digits <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt;             gene kernel  linear se_linear nonlinear se_nonlinear  share</span></span>
+<span><span class="co">#&gt; 1    expr_linear  poly5 0.16111    0.0276   -0.0086        0.006 -0.056</span></span>
+<span><span class="co">#&gt; 2 expr_quadratic  poly5 0.00027    0.0062    0.0876        0.033  0.997</span></span>
+<span><span class="co">#&gt; 3      expr_sine  poly5 0.05884    0.0103    0.0704        0.019  0.545</span></span></code></pre></div>
 <p><img src="tutorial-nonlinear_files/figure-html/plot-1.png" class="r-plt" alt="" width="624"></p>
 <p>The linear gene has all its G×Cell-State variance in the linear part,
 the quadratic gene in the non-linear part, and the sine (an odd
 function, correlated with the linear term) is split. Without the
 non-linear kernel the quadratic gene would show <strong>no</strong>
 G×Cell-State heritability at all:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="fu"><a href="../reference/schint_cell.html">schint_cell</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">cell</span>, <span class="st">"QUADRATIC"</span>, <span class="st">"donor"</span>, geno <span class="op">=</span> <span class="va">geno</span>, context <span class="op">=</span> <span class="st">"state"</span>,</span>
-<span>                   covariates <span class="op">=</span> <span class="va">covs</span>, jackknife <span class="op">=</span> <span class="cn">TRUE</span>, n_blocks <span class="op">=</span> <span class="fl">40</span><span class="op">)</span><span class="op">$</span><span class="va">summary</span>,</span>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_lin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/schint_cell.html">schint_cell</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">cell</span>, y <span class="op">=</span> <span class="st">"expr_quadratic"</span>, id <span class="op">=</span> <span class="st">"donor"</span>,</span>
+<span>                       geno <span class="op">=</span> <span class="va">geno</span>, context <span class="op">=</span> <span class="st">"state"</span>, covariates <span class="op">=</span> <span class="va">covs</span>,</span>
+<span>                       jackknife <span class="op">=</span> <span class="cn">TRUE</span>, n_blocks <span class="op">=</span> <span class="fl">40</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">fit_lin</span><span class="op">$</span><span class="va">summary</span>,</span>
 <span>       <span class="va">term</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"G"</span>, <span class="st">"GxC"</span><span class="op">)</span>, select <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">term</span>, <span class="va">variance</span>, <span class="va">se</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   term    variance          se</span></span>
 <span><span class="co">#&gt; 1    G 0.224170523 0.040680141</span></span>
@@ -252,9 +267,11 @@ directly: <code>"poly3"</code>, <code>"poly5"</code> (polynomial orders
 2-3 or 2-5), <code>"rbf"</code>, <code>"rbf0.3"</code>,
 <code>"rbf0.5"</code>, <code>"rbf0.8"</code> (median or fixed bandwidth)
 and <code>"sp0.1"</code>, <code>"sp1"</code> (arcsin kernel with <span class="math inline">\(\theta\)</span> = 0.1 or 1).</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/schint_cell.html">schint_cell</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">cell</span>, <span class="st">"QUADRATIC"</span>, <span class="st">"donor"</span>, geno <span class="op">=</span> <span class="va">geno</span>, context <span class="op">=</span> <span class="st">"state"</span>, covariates <span class="op">=</span> <span class="va">covs</span>,</span>
-<span>            nonlinear <span class="op">=</span> <span class="st">"poly"</span>, degree <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">$</span><span class="va">summary</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"term"</span>, <span class="st">"variance"</span><span class="op">)</span><span class="op">]</span></span>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_poly</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/schint_cell.html">schint_cell</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">cell</span>, y <span class="op">=</span> <span class="st">"expr_quadratic"</span>, id <span class="op">=</span> <span class="st">"donor"</span>,</span>
+<span>                        geno <span class="op">=</span> <span class="va">geno</span>, context <span class="op">=</span> <span class="st">"state"</span>, covariates <span class="op">=</span> <span class="va">covs</span>,</span>
+<span>                        nonlinear <span class="op">=</span> <span class="st">"poly"</span>, degree <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">fit_poly</span><span class="op">$</span><span class="va">summary</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"term"</span>, <span class="st">"variance"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;              term     variance</span></span>
 <span><span class="co">#&gt; 1               G 0.2241698442</span></span>
 <span><span class="co">#&gt; 2      GxC_linear 0.0002803417</span></span>
