@@ -16,9 +16,15 @@ section 8).
 
 ## Data with known shapes
 
-We simulate three genes with the same total G×Cell-State variance but
-different dependence on the cell state: linear, quadratic (a U-shape,
-purely non-linear) and a sine (partly linear).
+We simulate four genes with the same total G×Cell-State variance (0.15)
+but different dependence on the cell state:
+
+| gene | how the genetic effect changes along the state | true linear | true non-linear |
+|----|----|----|----|
+| `expr_linear` | linearly | 0.15 | 0 |
+| `expr_quadratic` | U-shape, \\c^2\\ | 0 | 0.15 |
+| `expr_sine` | wave, \\\sin(1.5c)\\ | 0.07 | 0.08 |
+| `expr_bump` | peak at \\c = 0.5\\, \\\exp(-(c-0.5)^2/0.5)\\ | 0.03 | 0.12 |
 
 ``` r
 
@@ -27,23 +33,24 @@ v <- list(g = .2, gxc = .15, i = .1, cov = .05)   # variance components
 spec <- list(
   expr_linear    = c(v, shape = "linear"),
   expr_quadratic = c(v, shape = "quadratic"),
-  expr_sine      = c(v, shape = "sine"))
-sim <- simulate_schint(geno, genes = spec, cells = c(20, 40), seed = 7)
+  expr_sine      = c(v, shape = "sine"),
+  expr_bump      = c(v, shape = "bump"))
+sim <- simulate_schint(geno, genes = spec, cells = c(20, 40), seed = 34)
 ```
 
 `sim$cell` has one row per cell. The columns are the expression of each
-simulated gene (`expr_linear`, `expr_quadratic`, `expr_sine`), the donor
-ID (`donor`, matching the row names of `geno`), the cell state (`state`)
-and covariates.
+simulated gene (`expr_linear`, `expr_quadratic`, `expr_sine`,
+`expr_bump`), the donor ID (`donor`, matching the row names of `geno`),
+the cell state (`state`) and covariates.
 
 ``` r
 
-cols <- c("donor", "state", "expr_linear", "expr_quadratic", "expr_sine")
+cols <- c("donor", "state", names(spec))
 head(sim$cell[, cols], 3)
-#>   donor      state expr_linear expr_quadratic  expr_sine
-#> 1  D001 -0.7921907   1.8892671      0.4211781 -0.9000517
-#> 2  D001 -1.2430882  -0.5279349      0.4818374 -1.7801149
-#> 3  D001 -2.0823712   1.1967828      0.4814475 -1.6085887
+#>   donor      state expr_linear expr_quadratic expr_sine expr_bump
+#> 1  D001  1.2776418    2.254439      0.4486335 0.3976001 0.7789614
+#> 2  D001  0.7901535   -0.378477      1.6195336 1.8443665 0.5808204
+#> 3  D001 -0.3863228    1.032642      0.2144446 0.3814444 0.5049110
 ```
 
 ## Fit
@@ -55,22 +62,22 @@ fit <- schint_cell(data = sim$cell, y = "expr_quadratic", id = "donor",
                    geno = geno, context = "state", covariates = covs,
                    nonlinear = "auto", jackknife = TRUE, n_blocks = 40)
 fit
-#> scHINT model: 12137 observations, 400 donors, 1 GRM
+#> scHINT model: 11825 observations, 400 donors, 1 GRM
 #> 
 #> Variance components (variance on the standardized-expression scale):
-#>             term variance       h2      se   se_h2
-#>                G 0.224000 0.507000 0.04070 0.08700
-#>       GxC_linear 0.000267 0.000604 0.00621 0.01400
-#>    GxC_nonlinear 0.087600 0.198000 0.03260 0.06000
-#>              GxC 0.087900 0.199000 0.03500 0.06470
-#>          G_total 0.312000 0.705000 0.04970 0.06980
-#>                I 0.075900 0.171000 0.02790 0.06790
-#>          context 0.002590 0.005850 0.00460 0.00982
-#>        covariate 0.052000 0.117000 0.01590 0.03410
-#>  total_explained 0.442000       NA 0.04370      NA
+#>             term variance      h2      se   se_h2
+#>                G  0.21100 0.41300 0.05330 0.10400
+#>       GxC_linear  0.00119 0.00233 0.00637 0.01250
+#>    GxC_nonlinear  0.15400 0.30200 0.02900 0.04560
+#>              GxC  0.15500 0.30400 0.02910 0.04470
+#>          G_total  0.36600 0.71700 0.05150 0.08480
+#>                I  0.08410 0.16500 0.04030 0.07780
+#>          context  0.00800 0.01560 0.00310 0.00628
+#>        covariate  0.05260 0.10300 0.01480 0.02960
+#>  total_explained  0.51100      NA 0.03630      NA
 #> 
 #> Non-linear kernel: poly5 (auto: smallest HE loss)
-#> Non-linear share of G×Cell-State: 0.997 (SE 0.0698)
+#> Non-linear share of G×Cell-State: 0.992 (SE 0.0407)
 #> 
 #> Standard errors: jackknife over 40 donor blocks
 ```
@@ -89,20 +96,20 @@ squares of the pair regression, as a fraction of
 
 fit$nonlinear$candidates
 #>   kernel   he_loss chosen
-#> 1  poly3 0.9989023  FALSE
-#> 2  poly5 0.9988975   TRUE
-#> 3    rbf 0.9989788  FALSE
-#> 4 rbf0.3 0.9990234  FALSE
-#> 5 rbf0.5 0.9990118  FALSE
-#> 6 rbf0.8 0.9989900  FALSE
-#> 7  sp0.1 0.9989935  FALSE
-#> 8    sp1 0.9989807  FALSE
+#> 1  poly3 0.9988536  FALSE
+#> 2  poly5 0.9988531   TRUE
+#> 3    rbf 0.9989625  FALSE
+#> 4 rbf0.3 0.9990347  FALSE
+#> 5 rbf0.5 0.9990166  FALSE
+#> 6 rbf0.8 0.9989821  FALSE
+#> 7  sp0.1 0.9989875  FALSE
+#> 8    sp1 0.9989647  FALSE
 ```
 
 The jackknife is run for the chosen kernel only, so its standard errors
 are conditional on that choice.
 
-## Three shapes
+## Four shapes
 
 ``` r
 
@@ -119,19 +126,21 @@ res <- do.call(rbind, lapply(names(spec), function(g) {
              share = f$nonlinear$share[["estimate"]])
 }))
 format(res, digits = 2)
-#>             gene kernel  linear se_linear nonlinear se_nonlinear  share
-#> 1    expr_linear  poly5 0.16111    0.0276   -0.0086        0.006 -0.056
-#> 2 expr_quadratic  poly5 0.00027    0.0062    0.0876        0.033  0.997
-#> 3      expr_sine  poly5 0.05884    0.0103    0.0704        0.019  0.545
+#>             gene kernel linear se_linear nonlinear se_nonlinear share
+#> 1    expr_linear  sp0.1 0.1493    0.0312    0.0053       0.0055 0.034
+#> 2 expr_quadratic  poly5 0.0012    0.0064    0.1541       0.0290 0.992
+#> 3      expr_sine  poly5 0.0722    0.0135    0.0779       0.0148 0.519
+#> 4      expr_bump  sp0.1 0.0282    0.0074    0.1190       0.0224 0.808
 ```
 
 ![](tutorial-nonlinear_files/figure-html/plot-1.png)
 
-The linear gene has all its G×Cell-State variance in the linear part,
-the quadratic gene in the non-linear part, and the sine (an odd
-function, correlated with the linear term) is split. Without the
-non-linear kernel the quadratic gene would show **no** G×Cell-State
-heritability at all:
+Each estimate is close to the truth in the table above (whiskers: ±2
+jackknife SE). The linear gene has all its G×Cell-State variance in the
+linear part and the quadratic gene in the non-linear part. The sine and
+the bump are partly correlated with the linear term, so they are split,
+the bump mostly non-linear. Without the non-linear kernel the quadratic
+gene would show **no** G×Cell-State heritability at all:
 
 ``` r
 
@@ -141,8 +150,8 @@ fit_lin <- schint_cell(data = sim$cell, y = "expr_quadratic", id = "donor",
 subset(fit_lin$summary,
        term %in% c("G", "GxC"), select = c(term, variance, se))
 #>   term    variance          se
-#> 1    G 0.224170523 0.040680141
-#> 2  GxC 0.006996868 0.006343166
+#> 1    G 0.211012587 0.053251799
+#> 2  GxC 0.009993449 0.006318464
 ```
 
 ## Choosing the kernel
@@ -165,16 +174,16 @@ fit_poly <- schint_cell(data = sim$cell, y = "expr_quadratic", id = "donor",
                         geno = geno, context = "state", covariates = covs,
                         nonlinear = "poly", degree = 3)
 fit_poly$summary[, c("term", "variance")]
-#>              term     variance
-#> 1               G 0.2241698442
-#> 2      GxC_linear 0.0002803417
-#> 3   GxC_nonlinear 0.1146335806
-#> 4             GxC 0.1149139224
-#> 5         G_total 0.3390837666
-#> 6               I 0.0759170244
-#> 7         context 0.0045763218
-#> 8       covariate 0.0519720858
-#> 9 total_explained 0.4715491986
+#>              term    variance
+#> 1               G 0.210979809
+#> 2      GxC_linear 0.001156464
+#> 3   GxC_nonlinear 0.153994568
+#> 4             GxC 0.155151032
+#> 5         G_total 0.366130840
+#> 6               I 0.084087725
+#> 7         context 0.008577055
+#> 8       covariate 0.052637527
+#> 9 total_explained 0.511433147
 ```
 
 - `bandwidth` (RBF length scale, in standard deviations of the

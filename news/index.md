@@ -13,7 +13,8 @@
   SEs, `fit$nonlinear$share`); every fit reports its HE loss
   (`fit$he_loss`).
 - [`simulate_schint()`](https://LidaWangPSU.github.io/scHINT/reference/simulate_schint.md)
-  can generate non-linear G×state shapes (`shape`).
+  can generate non-linear G×state shapes (`shape`: `"quadratic"`,
+  `"sine"`, `"bump"`).
 - New tutorial: non-linear G×Cell-State heritability (under
   development).
 

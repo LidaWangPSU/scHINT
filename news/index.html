@@ -64,7 +64,7 @@
 <h2 class="pkg-version" data-toc-text="0.1.1" id="schint-011">scHINT 0.1.1<a class="anchor" aria-label="anchor" href="#schint-011"></a></h2>
 <ul><li>Non-linear G×Cell-State heritability (under development; the interface and defaults may change): <code><a href="../reference/schint_cell.html">schint_cell()</a></code> gains <code>nonlinear = "auto"</code> (the best of eight candidate kernels by HE loss), <code>"rbf"</code> (Gaussian kernel, Nyström approximation), <code>"poly"</code> (orthogonal polynomials) or <code>"sp"</code> (saturating-pathways arcsin kernel), with <code>n_features</code>, <code>degree</code> and <code>bandwidth</code>. G×Cell-State variance is split into <code>GxC_linear</code> and <code>GxC_nonlinear</code> (jackknife SEs, <code>fit$nonlinear$share</code>); every fit reports its HE loss (<code>fit$he_loss</code>).</li>
 <li>
-<code><a href="../reference/simulate_schint.html">simulate_schint()</a></code> can generate non-linear G×state shapes (<code>shape</code>).</li>
+<code><a href="../reference/simulate_schint.html">simulate_schint()</a></code> can generate non-linear G×state shapes (<code>shape</code>: <code>"quadratic"</code>, <code>"sine"</code>, <code>"bump"</code>).</li>
 <li>New tutorial: non-linear G×Cell-State heritability (under development).</li>
 </ul></div>
     <div class="section level2">
