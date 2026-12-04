@@ -29,13 +29,20 @@
 #'   shared component (pairs from the same level) and `"per_level"` fits one per level.
 #' @param ind_effect Include the shared-donor component `I` (default `TRUE`).
 #' @param context_main Include main-effect components for each context variable (default `TRUE`).
-#' @param nonlinear Non-linear cell-state kernel added to the linear G×Cell-State term:
-#'   `"none"` (default, linear only), `"rbf"` (Gaussian kernel on the joint continuous
-#'   context, low-rank Nyström approximation) or `"poly"` (additive orthogonal polynomials of
-#'   order 2 to `degree` per continuous context variable). The non-linear features are
+#' @param nonlinear Non-linear cell-state kernel added to the linear G×Cell-State term
+#'   (under development):
+#'   `"none"` (default, linear only); `"rbf"` (Gaussian kernel on the joint continuous
+#'   context, low-rank Nyström approximation, bandwidth `bandwidth`); `"poly"` (additive
+#'   orthogonal polynomials of order 2 to `degree` per continuous context variable); `"sp"`
+#'   (saturating-pathways arcsin kernel, Weissbrod et al. 2016, theta = 1); or `"auto"`, which
+#'   fits the eight kernels `"poly3"`, `"poly5"`, `"rbf"`, `"rbf0.3"`, `"rbf0.5"`, `"rbf0.8"`,
+#'   `"sp0.1"`, `"sp1"` and keeps the one with the smallest HE loss
+#'   (`fit$nonlinear$kernel`, all losses in `fit$nonlinear$candidates`; jackknife SEs are
+#'   conditional on the chosen kernel). Each of the eight can also be given directly
+#'   (`"poly5"`: orders 2-5, `"rbf0.5"`: bandwidth 0.5, `"sp0.1"`: theta 0.1). The non-linear features are
 #'   orthogonal to the linear term, so `GxC_linear` and `GxC_nonlinear` partition the
 #'   G×Cell-State variance; `fit$nonlinear$share` is the non-linear share (undefined, `NA`, when the total is not positive).
-#' @param n_features Rank of the RBF feature expansion (default 8).
+#' @param n_features Rank of the Nyström feature expansion for the RBF and SP kernels (default 8).
 #' @param degree Highest polynomial order for `nonlinear = "poly"` (default 3).
 #' @param bandwidth RBF length scale in standard-deviation units of the standardized
 #'   context (default: median pairwise distance).
@@ -60,15 +67,33 @@ schint_cell <- function(data, y, id, geno = NULL, grm = NULL,
                         context = NULL, covariates = NULL,
                         cat_mode = c("pooled", "per_level"),
                         ind_effect = TRUE, context_main = TRUE,
-                        nonlinear = c("none", "rbf", "poly"), n_features = 8L, degree = 3L,
+                        nonlinear = "none", n_features = 8L, degree = 3L,
                         bandwidth = NULL,
                         jackknife = FALSE, n_blocks = NULL,
                         scale_x = TRUE, seed = 1) {
-  .schint_fit(data, y, id, context, covariates, geno, grm,
-              match.arg(cat_mode), gxc = length(context) > 0L, ind_effect, context_main,
-              scale_x, jackknife, n_blocks, seed, match.call(),
-              nonlinear = match.arg(nonlinear), n_features = n_features, degree = degree,
-              bandwidth = bandwidth)
+  cl <- match.call()
+  cat_mode <- match.arg(cat_mode)
+  ok <- c("none", "auto", "rbf", "poly", "sp", .AUTO_KERNELS)
+  if (!is.character(nonlinear) || length(nonlinear) != 1L || !nonlinear %in% ok) {
+    stop("`nonlinear` must be one of: ", paste0('"', ok, '"', collapse = ", "), call. = FALSE)
+  }
+  fit1 <- function(nl, jk) .schint_fit(data, y, id, context, covariates, geno, grm,
+              cat_mode, gxc = length(context) > 0L, ind_effect, context_main,
+              scale_x, jk, n_blocks, seed, cl,
+              nonlinear = nl, n_features = n_features, degree = degree, bandwidth = bandwidth)
+  if (nonlinear != "auto") return(fit1(nonlinear, jackknife))
+
+  ## auto: fit every candidate kernel, keep the one with the smallest HE loss;
+  ## the jackknife is run for the chosen kernel only (its SEs are conditional on the choice)
+  loss <- vapply(.AUTO_KERNELS, function(k)
+    tryCatch(suppressWarnings(fit1(k, FALSE)$he_loss), error = function(e) NA_real_), 0)
+  if (all(is.na(loss))) stop("No non-linear kernel could be fitted.", call. = FALSE)
+  best <- names(which.min(loss))
+  fit <- fit1(best, jackknife)
+  fit$nonlinear$type <- "auto"
+  fit$nonlinear$candidates <- data.frame(kernel = names(loss), he_loss = unname(loss),
+                                         chosen = names(loss) == best, stringsAsFactors = FALSE)
+  fit
 }
 
 #' Sample-level G×Cell-Type heritability model
@@ -128,6 +153,7 @@ print.schint <- function(x, digits = 3, ...) {
   print(.compact_summary(x$summary, digits), row.names = FALSE, na.print = "")
   if (!is.null(x$nonlinear)) {
     sh <- x$nonlinear$share
+    cat("\nNon-linear kernel: ", x$nonlinear$kernel, if (identical(x$nonlinear$type, "auto")) " (auto: smallest HE loss)", sep = "")
     cat("\nNon-linear share of G\u00d7Cell-State: ", signif(sh[["estimate"]], digits),
         if (is.finite(sh[["se"]])) paste0(" (SE ", signif(sh[["se"]], digits), ")"), "\n", sep = "")
   }

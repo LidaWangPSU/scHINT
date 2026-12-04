@@ -1,6 +1,6 @@
 Package: scHINT
 Title: Heritability of Gene Expression Across Cell States and Cell Types
-Version: 0.2.0
+Version: 0.1.0
 Authors@R: person("Lida", "Wang", email = "lida_wang@dfci.harvard.edu", role = c("aut", "cre"))
 Description: Haseman-Elston regression estimators of genetic variance in
     single-cell and pseudobulk gene expression, including genotype-by-cell-state

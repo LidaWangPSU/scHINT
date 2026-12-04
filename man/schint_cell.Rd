@@ -15,7 +15,7 @@ schint_cell(
   cat_mode = c("pooled", "per_level"),
   ind_effect = TRUE,
   context_main = TRUE,
-  nonlinear = c("none", "rbf", "poly"),
+  nonlinear = "none",
   n_features = 8L,
   degree = 3L,
   bandwidth = NULL,
@@ -54,14 +54,21 @@ shared component (pairs from the same level) and `"per_level"` fits one per leve
 
 \item{context_main}{Include main-effect components for each context variable (default `TRUE`).}
 
-\item{nonlinear}{Non-linear cell-state kernel added to the linear G×Cell-State term:
-`"none"` (default, linear only), `"rbf"` (Gaussian kernel on the joint continuous
-context, low-rank Nyström approximation) or `"poly"` (additive orthogonal polynomials of
-order 2 to `degree` per continuous context variable). The non-linear features are
+\item{nonlinear}{Non-linear cell-state kernel added to the linear G×Cell-State term
+(under development):
+`"none"` (default, linear only); `"rbf"` (Gaussian kernel on the joint continuous
+context, low-rank Nyström approximation, bandwidth `bandwidth`); `"poly"` (additive
+orthogonal polynomials of order 2 to `degree` per continuous context variable); `"sp"`
+(saturating-pathways arcsin kernel, Weissbrod et al. 2016, theta = 1); or `"auto"`, which
+fits the eight kernels `"poly3"`, `"poly5"`, `"rbf"`, `"rbf0.3"`, `"rbf0.5"`, `"rbf0.8"`,
+`"sp0.1"`, `"sp1"` and keeps the one with the smallest HE loss
+(`fit$nonlinear$kernel`, all losses in `fit$nonlinear$candidates`; jackknife SEs are
+conditional on the chosen kernel). Each of the eight can also be given directly
+(`"poly5"`: orders 2-5, `"rbf0.5"`: bandwidth 0.5, `"sp0.1"`: theta 0.1). The non-linear features are
 orthogonal to the linear term, so `GxC_linear` and `GxC_nonlinear` partition the
 G×Cell-State variance; `fit$nonlinear$share` is the non-linear share (undefined, `NA`, when the total is not positive).}
 
-\item{n_features}{Rank of the RBF feature expansion (default 8).}
+\item{n_features}{Rank of the Nyström feature expansion for the RBF and SP kernels (default 8).}
 
 \item{degree}{Highest polynomial order for `nonlinear = "poly"` (default 3).}
 

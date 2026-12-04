@@ -93,9 +93,11 @@
     if (gxc) for (g in gnames) add(paste0(g, ":", tm$name), "GxC", g, tm$U, tm$fid, g, tm$var)
   }
   nl_bandwidth <- NULL
+  nl_kernel <- NULL
   if (nonlinear != "none") {
     nl <- .nonlinear_terms(data, context, nonlinear, n_features, degree, bandwidth, seed)
     nl_bandwidth <- nl$bandwidth
+    nl_kernel <- nl$kernel
     for (tm in nl$terms) {
       if (context_main) add(tm$name, "context", "one", tm$U, cvar = tm$var)
       if (gxc) for (g in gnames) add(paste0(g, ":", tm$name), "GxCnl", g, tm$U, grm = g, cvar = tm$var)
@@ -121,6 +123,9 @@
   ## ---- fit --------------------------------------------------------------------
   st <- .he_stats(comps, kern, didx, yy, bid)
   beta <- .solve_he(st$XtX, st$Xty)
+  ## HE loss as a fraction of sum_{a<b} (y_a y_b)^2 (beta solves the normal equations)
+  syy <- (sum(yy^2)^2 - sum(yy^4)) / 2
+  he_loss <- 1 - sum(beta * st$Xty) / syy
 
   mult <- vapply(comps, function(cp) {
     if (cp$group == "intercept") return(NA_real_)
@@ -203,7 +208,7 @@
       share[["estimate"]] <- summ$variance[i_nl] / summ$variance[i_tot]
       if (jackknife) share[["se"]] <- jse(matrix(Sg[, i_nl] / Sg[, i_tot], ncol = 1L))
     }
-    nl_info <- list(type = nonlinear, bandwidth = nl_bandwidth, share = share)
+    nl_info <- list(type = nonlinear, kernel = nl_kernel, bandwidth = nl_bandwidth, share = share)
   }
 
   structure(list(
@@ -211,6 +216,6 @@
     n_obs = N, n_donors = n, n_grm = length(gnames), grm_names = gnames,
     context = context, covariates = covariates, cat_mode = cat_mode,
     XtX = `dimnames<-`(st$XtX, list(nms, nms)), Xty = stats::setNames(st$Xty, nms),
-    jackknife = jk, nonlinear = nl_info, call = call
+    he_loss = he_loss, jackknife = jk, nonlinear = nl_info, call = call
   ), class = "schint")
 }

@@ -1,5 +1,5 @@
 ---
-title: "Tutorial: non-linear G×Cell-State heritability"
+title: "Tutorial: non-linear G×Cell-State heritability (under development)"
 ---
 
 ```{r setup, include = FALSE}
@@ -7,10 +7,15 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.5, fig.heig
 library(scHINT)
 ```
 
+:::: {.alert .alert-warning}
+**Under development.** The non-linear model is new and still being evaluated. Its
+interface, defaults and output may change in future versions.
+::::
+
 The default G×Cell-State term lets the genetic effect change **linearly** along the cell
 state. Real regulation is often non-linear: an effect that peaks in the middle of a
-trajectory, or turns on at one end. `schint_cell(nonlinear = "rbf")` (or `"poly"`) adds a
-non-linear interaction kernel that is orthogonal to the linear one, and splits the
+trajectory, or turns on at one end. `schint_cell(nonlinear = "auto")` (or a fixed kernel:
+`"rbf"`, `"poly"`, `"sp"`) adds a non-linear interaction kernel that is orthogonal to the linear one, and splits the
 G×Cell-State variance into a **linear** and a **non-linear** part
 ([details](model.html), section 8).
 
@@ -33,22 +38,33 @@ sim <- simulate_schint(geno, genes = spec, cells = c(20, 40), seed = 7)
 ```{r fit}
 covs <- c("pc1", "pc2", "age", "sex", "batch")
 fit <- schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state",
-                   covariates = covs, nonlinear = "rbf", jackknife = TRUE, n_blocks = 40)
+                   covariates = covs, nonlinear = "auto", jackknife = TRUE, n_blocks = 40)
 fit
 ```
 
 `GxC_linear` is the variance explained by a linear dependence on `state`, `GxC_nonlinear`
-by the remaining non-linear dependence, `GxC` their sum. The last line reports the
-non-linear share with a jackknife standard error.
+by the remaining non-linear dependence, `GxC` their sum. The last lines report the kernel
+that was used and the non-linear share with a jackknife standard error.
+
+With `nonlinear = "auto"`, scHINT fits eight candidate kernels and keeps the one with the
+smallest Haseman-Elston loss (the residual sum of squares of the pair regression, as a
+fraction of $\sum_{a<b}(y_ay_b)^2$). All candidates are listed in the fit:
+
+```{r candidates}
+fit$nonlinear$candidates
+```
+
+The jackknife is run for the chosen kernel only, so its standard errors are conditional on
+that choice.
 
 ## Three shapes
 
 ```{r shapes}
 res <- do.call(rbind, lapply(names(spec), function(g) {
   f <- schint_cell(sim$cell, g, "donor", geno = geno, context = "state", covariates = covs,
-                   nonlinear = "rbf", jackknife = TRUE, n_blocks = 40)
+                   nonlinear = "auto", jackknife = TRUE, n_blocks = 40)
   s <- f$summary
-  data.frame(gene = g,
+  data.frame(gene = g, kernel = f$nonlinear$kernel,
              linear = s$variance[s$term == "GxC_linear"], se_linear = s$se[s$term == "GxC_linear"],
              nonlinear = s$variance[s$term == "GxC_nonlinear"], se_nonlinear = s$se[s$term == "GxC_nonlinear"],
              share = f$nonlinear$share[["estimate"]])
@@ -83,8 +99,14 @@ subset(schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state
 
 | option | model | when to use |
 |---|---|---|
-| `nonlinear = "rbf"` | Gaussian kernel on the joint context (low-rank Nyström) | smooth, unknown shape; several state axes at once |
+| `nonlinear = "auto"` | the best of the eight kernels below by HE loss | default choice; shape unknown |
+| `nonlinear = "rbf"` | Gaussian kernel on the joint context (low-rank Nyström), median-distance bandwidth | smooth, unknown shape; several state axes at once |
 | `nonlinear = "poly"` | additive polynomial orders 2..`degree` per variable | quick, interpretable (quadratic/cubic modulation) |
+| `nonlinear = "sp"` | saturating-pathways (arcsin) kernel, Weissbrod et al. 2016 | effects that switch on and plateau |
+
+The eight `auto` candidates can also be requested directly: `"poly3"`, `"poly5"`
+(polynomial orders 2-3 or 2-5), `"rbf"`, `"rbf0.3"`, `"rbf0.5"`, `"rbf0.8"` (median or fixed
+bandwidth) and `"sp0.1"`, `"sp1"` (arcsin kernel with $\theta$ = 0.1 or 1).
 
 ```{r poly}
 schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state", covariates = covs,
@@ -93,7 +115,7 @@ schint_cell(sim$cell, "QUADRATIC", "donor", geno = geno, context = "state", cova
 
 * `bandwidth` (RBF length scale, in standard deviations of the standardized context): smaller
   values capture sharper variation. The default (median pairwise distance) is a good start.
-* `n_features` (RBF rank, default 8) and `degree` (polynomial, default 3) set the flexibility.
+* `n_features` (Nyström rank of the RBF and SP kernels, default 8) and `degree` (polynomial, default 3) set the flexibility.
 * Only continuous context variables enter the non-linear kernel; categorical contexts already
   allow arbitrary differences between levels.
 * The non-linear term costs power: use it as a refinement of a significant G×Cell-State

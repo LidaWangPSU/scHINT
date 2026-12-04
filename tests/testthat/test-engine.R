@@ -137,3 +137,50 @@ test_that("non-linear kernels separate linear from non-linear G x Cell-State", {
   expect_lt(max(abs(crossprod(C, U))) / nrow(U), 1e-8)
   expect_lt(max(abs(colMeans(U))), 1e-8)
 })
+
+test_that("polynomial features are orthogonal to every continuous context variable", {
+  set.seed(2)
+  d <- data.frame(a = rnorm(500), b = rnorm(500))
+  d$b <- d$b + 0.6 * d$a^2                       # b correlated with a^2
+  C <- scale(as.matrix(d[c("a", "b")]))
+  tm <- .nonlinear_terms(d, c("a", "b"), "poly", 8L, 3L, NULL, 1)$terms
+  U <- do.call(cbind, lapply(tm, `[[`, "U"))
+  expect_lt(max(abs(crossprod(C, U))) / nrow(U), 1e-8)
+  expect_equal(unname(colMeans(U^2)), rep(1, ncol(U)), tolerance = 1e-8)
+})
+
+test_that("HE loss shortcut equals the explicit pairwise residual sum of squares", {
+  set.seed(4)
+  n <- 10
+  didx <- rep(seq_len(n), sample(3:5, n, TRUE)); N <- length(didx)
+  Xg <- matrix(rbinom(n * 40, 2, 0.3), n, 40, dimnames = list(paste0("d", 1:n), NULL))
+  kern <- list(one = matrix(1, n, n), I = diag(n), G = make_grm(Xg))
+  u <- rnorm(N); one <- matrix(1, N, 1)
+  comps <- list(list(kernel = "one", U = one), list(kernel = "G", U = one), list(kernel = "I", U = one),
+                list(kernel = "G", U = matrix(u, ncol = 1)))
+  comps <- lapply(comps, function(cp) c(cp, fid = NA_integer_))
+  y <- as.numeric(scale(rnorm(N)))
+  st <- .he_stats(comps, kern, didx, y)
+  beta <- .solve_he(st$XtX, st$Xty)
+  b <- brute_he(list(y = y, comps = comps, kern = kern, didx = didx))
+  loss_brute <- sum((b$resp - b$X %*% b$beta)^2) / sum(b$resp^2)
+  syy <- (sum(y^2)^2 - sum(y^4)) / 2
+  expect_equal(1 - sum(beta * st$Xty) / syy, loss_brute, tolerance = 1e-8)
+})
+
+test_that("SP kernel and auto choice", {
+  geno <- simulate_geno(300, 150, seed = 5)
+  spec <- list(QUAD = list(g = .2, gxc = .2, i = .1, cov = .05, shape = "quadratic"))
+  s <- simulate_schint(geno, genes = spec, cells = c(20, 40), seed = 3)
+  fs <- schint_cell(s$cell, "QUAD", "donor", geno = geno, context = "state", nonlinear = "sp")
+  expect_equal(fs$nonlinear$kernel, "sp1")
+  expect_gt(fs$nonlinear$share[["estimate"]], 0.5)
+  fa <- schint_cell(s$cell, "QUAD", "donor", geno = geno, context = "state", nonlinear = "auto",
+                    jackknife = TRUE, n_blocks = 15)
+  cand <- fa$nonlinear$candidates
+  expect_setequal(cand$kernel, .AUTO_KERNELS)
+  expect_equal(fa$nonlinear$kernel, cand$kernel[which.min(cand$he_loss)])
+  expect_equal(fa$he_loss, min(cand$he_loss), tolerance = 1e-10)
+  expect_true(is.finite(fa$nonlinear$share[["se"]]))
+  expect_error(schint_cell(s$cell, "QUAD", "donor", geno = geno, context = "state", nonlinear = "xyz"), "must be one of")
+})

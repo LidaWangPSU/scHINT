@@ -231,7 +231,7 @@ stochastic noise. The aggregate context-dependent component is `GxC`; `G_total` 
 `G + GxC`. For the perturbation model the summary gives the variance of each component
 (`P`, `PxC`, `P_total`, per-context and per-group splits).
 
-## 8. Non-linear G×Cell-State kernels
+## 8. Non-linear G×Cell-State kernels (under development)
 
 The linear interaction kernel $c_{imk}c_{jnk}$ only captures genetic effects that change
 **linearly** with the cell state. A genetic effect that peaks mid-way along a trajectory,
@@ -257,6 +257,13 @@ state, so that a purely non-genetic non-linear state effect is not absorbed by G
   (the interaction regressor has $r^2$ columns per pair of components, not a cell-by-cell matrix).
 * `"poly"`: additive orthonormal polynomials of order $2,\dots,d$ (`degree`) of each continuous
   context variable, $k_{\rm NL}(c,c')=\sum_{o=2}^{d}P_o(c)P_o(c')$.
+* `"sp"`: the saturating-pathways (arcsin) kernel of Weissbrod et al. (2016),
+  $k(c,c')=\tfrac{2}{\pi}\arcsin\!\big((1+c^\top c')/\sqrt{(\theta+1+\lVert c\rVert^2)(\theta+1+\lVert c'\rVert^2)}\big)$,
+  $\theta=1$, with the same Nyström expansion as the RBF kernel.
+* `"auto"`: fits eight candidates (polynomials of orders 2-3 and 2-5; RBF with the median, 0.3,
+  0.5 and 0.8 bandwidths; arcsin with $\theta$ = 0.1 and 1) and keeps the one with the
+  smallest HE loss, $1-\hat\beta^\top X^\top y\,/\sum_{a<b}(y_ay_b)^2$. Jackknife standard
+  errors are computed for the chosen kernel, conditional on the choice.
 
 In both cases the features are centred (no constant part, which would be confounded with
 $\sigma_G^2$), projected onto the orthogonal complement of the linear span of the cell-state
