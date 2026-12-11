@@ -316,4 +316,5 @@ positive.
 
 *Reference.* Wang L., Fadil C., Wang L., Van Dyke K., Gusev A.
 *Single-cell gene expression heritability informed by gene ×
-cell-context interactions* (manuscript).
+cell-context interactions*. *medRxiv* (2026).
+[doi:10.64898/2026.11.23.26368758](https://www.medrxiv.org/content/10.64898/2026.11.23.26368758v1).
